@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CFG ↔ PDA Visualizer</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <div>
+          <div class="logo-title">CFG ↔ PDA</div>
+          <div class="logo-sub">Formal Language Visualizer</div>
+        </div>
+      </div>
+      <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="cfg2pda">CFG → PDA</button>
+        <button class="tab-btn" data-tab="pda2cfg">PDA → CFG</button>
+        <button class="tab-btn" data-tab="examples">Examples</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="app-main">
+
+    <!-- TAB: CFG → PDA -->
+<section class="tab-panel active" id="tab-cfg2pda">
+
+  <!-- PAGE 1: Landing / Input -->
+  <div class="page active" id="cfg-page-input">
+    <div class="landing-hero">
+      <div class="landing-title">CFG → PDA</div>
+      <div class="landing-sub">Enter a Context-Free Grammar to generate its equivalent Pushdown Automaton</div>
+
+      <div class="landing-card">
+        <label class="field-label">Productions <span class="hint">(one per line, e.g. S → aSb | ε)</span></label>
+        <div class="sym-bar">
+          <span class="sym-bar-label">Insert:</span>
+          <button class="sym-btn" data-sym="→" data-target="cfg-input">→</button>
+          <button class="sym-btn" data-sym=" | " data-target="cfg-input">|</button>
+          <button class="sym-btn" data-sym="ε" data-target="cfg-input">ε</button>
+        </div>
+        <textarea id="cfg-input" class="code-textarea" rows="7" spellcheck="false"
+          placeholder="S → aSb | ε&#10;A → aA | a"></textarea>
+
+        <label class="field-label mt">Start Symbol</label>
+        <input type="text" id="start-symbol" class="code-input" value="S" maxlength="3" />
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="convert-btn">Convert to PDA →</button>
+          <button class="btn btn-ghost" id="clear-btn">Clear</button>
+        </div>
+        <div id="cfg-error" class="error-box hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: Results -->
+  <div class="page" id="cfg-page-results">
+    <div class="back-btn-row">
+      <button class="btn-back" id="cfg-back-btn">← Back</button>
+      <span class="results-heading">CFG → PDA Conversion Results</span>
+    </div>
+
+    <div class="results-layout">
+      <!-- Left: steps + table -->
+      <div class="results-left">
+
+        <div class="card steps-card" id="steps-panel">
+          <div class="card-header">
+            <h2>Conversion Steps</h2>
+          </div>
+          <div class="card-body">
+            <div id="steps-content" class="steps-list"></div>
+          </div>
+        </div>
+
+        <div class="card pda-table-card" id="pda-table-panel">
+          <div class="card-header">
+            <h2>PDA Transition Table</h2>
+          </div>
+          <div class="card-body">
+            <div class="table-scroll">
+              <table class="trans-table">
+                <thead>
+                  <tr>
+                    <th>State</th><th>Input</th><th>Stack Top</th>
+                    <th>Next State</th><th>Push</th><th>Rule</th>
+                  </tr>
+                </thead>
+                <tbody id="trans-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right: Graph -->
+      <div class="panel-right">
+        <div class="card graph-card">
+          <div class="card-header">
+            <h2>PDA Graph</h2>
+          </div>
+          <div class="graph-viewport" id="graph-viewport">
+            <svg id="pda-svg" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent)" />
+                </marker>
+                <marker id="arrow-self" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-alt)" />
+                </marker>
+                <marker id="arrow-start" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent3)" />
+                </marker>
+              </defs>
+              <g id="svg-root"></g>
+            </svg>
+            <div class="graph-controls-overlay">
+              <div class="gc-dpad">
+                <div class="gc-row"><button class="ctrl-btn" id="zoom-up">↑</button></div>
+                <div class="gc-row">
+                  <button class="ctrl-btn" id="zoom-left">←</button>
+                  <button class="ctrl-btn ctrl-fit" id="zoom-fit">⊡</button>
+                  <button class="ctrl-btn" id="zoom-right">→</button>
+                </div>
+                <div class="gc-row"><button class="ctrl-btn" id="zoom-down">↓</button></div>
+              </div>
+              <div class="gc-zoom">
+                <button class="ctrl-btn" id="zoom-out">－</button>
+                <button class="ctrl-btn" id="zoom-in">＋</button>
+              </div>
+            </div>
+            <div class="graph-empty hidden" id="graph-empty">
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</section>
+    
+
+    <!-- TAB: PDA → CFG -->
+<section class="tab-panel" id="tab-pda2cfg">
+
+  <!-- PAGE 1: Input -->
+  <div class="page active" id="pda-page-input">
+    <div class="landing-hero">
+      <div class="landing-title">PDA → CFG</div>
+      <div class="landing-sub">Enter a Pushdown Automaton to generate its equivalent Context-Free Grammar</div>
+
+      <div class="landing-card">
+        <label class="field-label">States <span class="hint">(comma separated)</span></label>
+        <input type="text" id="pda-states" class="code-input" placeholder="q0, q1, q2" />
+
+        <label class="field-label mt">Start State</label>
+        <input type="text" id="pda-start" class="code-input" placeholder="q0" />
+
+        <label class="field-label mt">Accept States <span class="hint">(comma separated)</span></label>
+        <input type="text" id="pda-accept" class="code-input" placeholder="q2" />
+
+        <label class="field-label mt">Transitions <span class="hint">(one per line: q0,a,Z → q1,AZ)</span></label>
+        <div class="sym-bar">
+          <span class="sym-bar-label">Insert:</span>
+          <button class="sym-btn" data-sym="→" data-target="pda-trans-input">→</button>
+          <button class="sym-btn" data-sym="ε" data-target="pda-trans-input">ε</button>
+        </div>
+        <textarea id="pda-trans-input" class="code-textarea" rows="7" spellcheck="false"
+          placeholder="q0,ε,ε → q1,Z&#10;q1,a,ε → q1,A&#10;q1,b,A → q1,ε&#10;q1,ε,Z → q2,ε"></textarea>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="pda-convert-btn">Convert to CFG →</button>
+          <button class="btn btn-ghost" id="pda-clear-btn">Clear</button>
+        </div>
+        <div id="pda-error" class="error-box hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: Results -->
+  <div class="page" id="pda-page-results">
+    <div class="back-btn-row">
+      <button class="btn-back" id="pda-back-btn"> Back</button>
+      <span class="results-heading">PDA → CFG Conversion Results</span>
+    </div>
+
+    <div class="results-layout">
+      <div class="results-left">
+
+        <div class="card" id="cfg-output-panel">
+          <div class="card-header">
+            <h2>Generated CFG</h2>
+          </div>
+          <div class="card-body">
+            <div id="cfg-output" class="cfg-output-box"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="panel-right">
+        <div class="card graph-card">
+          <div class="card-header">
+            <h2>PDA Graph</h2>
+          </div>
+          <div class="graph-viewport" id="p2c-graph-viewport">
+            <svg id="p2c-svg" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrow2" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent)" />
+                </marker>
+                <marker id="arrow2-self" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-alt)" />
+                </marker>
+                <marker id="arrow2-start" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                  <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent3)" />
+                </marker>
+              </defs>
+              <g id="p2c-svg-root"></g>
+            </svg>
+            <div class="graph-controls-overlay">
+              <div class="gc-dpad">
+                <div class="gc-row"><button class="ctrl-btn" id="p2c-zoom-up">↑</button></div>
+                <div class="gc-row">
+                  <button class="ctrl-btn" id="p2c-zoom-left">←</button>
+                  <button class="ctrl-btn ctrl-fit" id="p2c-zoom-fit">⊡</button>
+                  <button class="ctrl-btn" id="p2c-zoom-right">→</button>
+                </div>
+                <div class="gc-row"><button class="ctrl-btn" id="p2c-zoom-down">↓</button></div>
+              </div>
+              <div class="gc-zoom">
+                <button class="ctrl-btn" id="p2c-zoom-out">－</button>
+                <button class="ctrl-btn" id="p2c-zoom-in">＋</button>
+              </div>
+            </div>
+            <div class="graph-empty hidden" id="p2c-graph-empty">
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+    <!-- TAB: Examples (4 cards: 2 CFG→PDA, 2 PDA→CFG) -->
+    <section class="tab-panel" id="tab-examples">
+      <div class="examples-grid">
+
+        <div class="card example-card" data-example="anbn">
+          <div class="ex-badge">CFG → PDA</div>
+          <h3>aⁿbⁿ Language</h3>
+          <p>Strings with equal number of a's followed by b's — the canonical CFL example.</p>
+          <code>S → aSb | ε</code>
+          <button class="btn btn-primary ex-load-btn">Load Example</button>
+        </div>
+
+        <div class="card example-card" data-example="palindrome">
+          <div class="ex-badge">CFG → PDA</div>
+          <h3>Palindromes over {a,b}</h3>
+          <p>Strings that read the same forwards and backwards, requiring non-determinism.</p>
+          <code>S → aSa | bSb | a | b | ε</code>
+          <button class="btn btn-primary ex-load-btn">Load Example</button>
+        </div>
+
+        <div class="card example-card" data-example="p2c-anbn">
+          <div class="ex-badge p2c">PDA → CFG</div>
+          <h3>PDA for aⁿbⁿ</h3>
+          <p>3-state PDA: push A for each 'a', pop for each 'b', accept by empty stack.</p>
+          <code>q0,ε,ε → q1,Z<br>q1,a,ε → q1,A<br>q1,b,A → q1,ε<br>q1,ε,Z → q2,ε</code>
+          <button class="btn btn-primary ex-load-btn">Load Example</button>
+        </div>
+
+        <div class="card example-card" data-example="p2c-balanced">
+          <div class="ex-badge p2c">PDA → CFG</div>
+          <h3>PDA for Balanced Parens</h3>
+          <p>Push on '(', pop on ')', accept when stack marker Z is on top.</p>
+          <code>q0,ε,ε → q1,Z<br>q1,(,ε → q1,P<br>q1,),P → q1,ε<br>q1,ε,Z → q2,ε</code>
+          <button class="btn btn-primary ex-load-btn">Load Example</button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/cfg-parser.js"></script>
+  <script src="js/cfg-to-pda.js"></script>
+  <script src="js/pda-to-cfg.js"></script>
+  <script src="js/graph-renderer.js"></script>
+  <script src="js/examples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
