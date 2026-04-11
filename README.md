@@ -6,12 +6,13 @@ An interactive web application that demonstrates the equivalence between **Conte
 
 ## Live Demo
 
-Hosted via GitHub Pages:
-**https://your-username.github.io/cfg-pda-visualizer/**
+Hosted via Vercel:
+**https://cfg-pda-visualizer.vercel.app/**
 
 ---
 
 ## Project Structure
+```
 cfg-pda-visualizer/
 ├── index.html              # Main HTML — tab layout, all UI structure
 ├── css/
@@ -24,6 +25,7 @@ cfg-pda-visualizer/
 │   ├── examples.js         # Pre-built example data
 │   └── app.js              # Main controller, wires everything together
 └── README.md
+```
 
 ---
 
