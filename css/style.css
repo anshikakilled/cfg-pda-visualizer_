@@ -1,4 +1,3 @@
-
 :root {
   /* Backgrounds — dark navy blues */
   --bg:          #0a0d14;
@@ -16,7 +15,7 @@
   --text-muted:  #6a8299;
   --text-dim:    #3d5470;
 
-  /* Accents — silver / steel blue replacing turquoise */
+  /* Accents — silver */
   --accent:      #a8c0d8;      /* silver-blue — main accent */
   --accent-glow: rgba(168,192,216,0.18);
   --accent-alt:  #7b9fc4;      /* mid steel blue */
@@ -33,8 +32,8 @@
   --node-accept: #7b9fc4;
 
   /* Fonts */
-  --font-mono:   'Fira Code', monospace;
-  --font-ui:     'Arial', sans-serif;
+  --font-mono:   'Jet Brains Mono', monospace;
+  --font-ui:     'Syne', sans-serif;
 
   /* Misc */
   --radius:      8px;
@@ -754,16 +753,42 @@ body {
   margin-bottom: 8px;
 }
 
-/* ── EDGE CLICK HINT ── */
-.graph-viewport::after {
-  content: 'Click an edge to see its label';
-  position: absolute;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 0.72rem;
-  font-family: var(--font-mono);
-  color: var(--text-dim);
-  pointer-events: none;
-  letter-spacing: 0.05em;
+
+/* ─────────────────────────────────────────────
+   EDGE LABEL — always visible, hover highlight
+   ───────────────────────────────────────────── */
+
+/* Default label appearance */
+.edge-label-group {
+  pointer-events: all;
+  transition: filter 0.15s ease;
 }
+
+/* Label box stroke in normal state */
+.edge-label-group .label-bg {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease;
+}
+
+/* Label text colour in normal state */
+.edge-label-group .label-text {
+  fill: var(--accent);
+  transition: fill 0.15s ease;
+}
+
+/* ── HOVERED state ── */
+.edge-label-group.label-hovered .label-bg {
+  stroke: #ffffff;
+  stroke-width: 2;
+  fill: #1a2540;
+}
+
+.edge-label-group.label-hovered .label-text {
+  fill: #ffffff;
+}
+
+.edge-label-group.label-hovered {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+}
+

@@ -7,7 +7,7 @@ An interactive web application that demonstrates the equivalence between **Conte
 ## Live Demo
 
 Hosted via GitHub Pages:
-**https://YOUR-USERNAME.github.io/cfg-pda-visualizer/**
+**https://your-username.github.io/cfg-pda-visualizer/**
 
 ---
 
@@ -104,8 +104,8 @@ q1,ε,Z → q2,ε
 |---------|------|---------------|
 | aⁿbⁿ Language | CFG → PDA | S → aSb or ε |
 | Palindromes over {a,b} | CFG → PDA | S → aSa or bSb or a or b or ε |
-| PDA for aⁿbⁿ | PDA → CFG | 3-state PDA pushing A for each a, popping for each b |
-| PDA for Balanced Parens | PDA → CFG | 3-state PDA pushing P for (, popping for ) |
+| PDA for aⁿbᵐ | PDA → CFG | 2-state PDA pushing A for each a, popping for each b |
+| PDA for Balanced Parens | PDA → CFG | 2-state PDA pushing P for (, popping for ) |
 
 ---
 

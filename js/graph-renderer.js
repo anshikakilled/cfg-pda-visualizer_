@@ -1,27 +1,20 @@
+
+
 /**
  * graph-renderer.js
  * Renders PDA graphs in SVG with:
  * - Curved bidirectional edges (no label overlap)
  * - Self-loops above nodes
- * - Edge labels with solid background boxes
+ * - Edge labels ALWAYS VISIBLE with solid background boxes
+ * - Labels come forward (z-order) and highlight on hover
  * - Arrow markers (per-SVG so both tabs work)
  * - Full pan/zoom: mouse wheel, drag, 8-direction buttons
  * - Node dragging
  */
 
-
-/**
- * graph-renderer.js
- * - Edge labels hidden by default
- * - Click an edge to highlight and show its label
- * - Click background to deselect
- * - No overlapping labels
- */
-
 window.GraphRenderer = (function () {
 
   const NODE_R = 30;
-  let activeEdge = null; // currently selected edge group
 
   function render(svgId, rootId, states, transitions, viewportId) {
     const svg  = document.getElementById(svgId);
@@ -30,7 +23,6 @@ window.GraphRenderer = (function () {
     if (!svg || !root || !vp) return;
 
     root.innerHTML = '';
-    activeEdge = null;
 
     const W = vp.clientWidth  || 800;
     const H = vp.clientHeight || 600;
@@ -41,11 +33,25 @@ window.GraphRenderer = (function () {
     const markerStartId = isMain ? 'arrow-start' : 'arrow2-start';
     const markerHlId    = isMain ? 'arrow-hl'    : 'arrow2-hl';
 
-    // Add highlight marker to defs
     ensureHighlightMarker(svg, isMain);
 
     const positions  = computeLayout(states, W, H);
     const edgeGroups = groupEdges(transitions);
+
+    // Layer 1: edges (drawn first, under nodes)
+    const edgeLayer = svgEl('g');
+    edgeLayer.setAttribute('class', 'edge-layer');
+    root.appendChild(edgeLayer);
+
+    // Layer 2: labels (drawn on top of edges, under nodes)
+    const labelLayer = svgEl('g');
+    labelLayer.setAttribute('class', 'label-layer');
+    root.appendChild(labelLayer);
+
+    // Layer 3: nodes (top)
+    const nodeLayer = svgEl('g');
+    nodeLayer.setAttribute('class', 'node-layer');
+    root.appendChild(nodeLayer);
 
     // Draw edges
     for (const [key, group] of edgeGroups) {
@@ -53,11 +59,11 @@ window.GraphRenderer = (function () {
       if (!positions[fromId] || !positions[toId]) continue;
 
       if (fromId === toId) {
-        drawSelfLoop(root, positions[fromId], group, markerSelfId, markerHlId, key);
+        drawSelfLoop(edgeLayer, labelLayer, positions[fromId], group, markerSelfId, markerHlId, key);
       } else {
         const reverseKey = toId + '||' + fromId;
         const isBidir    = edgeGroups.has(reverseKey);
-        drawEdge(root, positions[fromId], positions[toId], group, isBidir, markerId, markerHlId, key);
+        drawEdge(edgeLayer, labelLayer, positions[fromId], positions[toId], group, isBidir, markerId, markerHlId, key);
       }
     }
 
@@ -73,21 +79,13 @@ window.GraphRenderer = (function () {
         'stroke-width': 2.2,
         'marker-end': `url(#${markerStartId})`
       }));
-      root.appendChild(g);
+      edgeLayer.appendChild(g);
     }
 
-    // Draw nodes on top
+    // Draw nodes on top layer
     for (const state of states) {
-      if (positions[state.id]) drawNode(root, positions[state.id], state);
+      if (positions[state.id]) drawNode(nodeLayer, positions[state.id], state);
     }
-
-    // Click background to deselect
-    vp.addEventListener('click', (e) => {
-      if (e.target === vp || e.target.tagName === 'svg' ||
-          e.target === root || e.target.tagName === 'SVGSVGElement') {
-        deselectAll(root);
-      }
-    });
 
     setupPanZoom(vp, root, svgId);
     setTimeout(() => fitToView(root, W, H), 60);
@@ -119,28 +117,6 @@ window.GraphRenderer = (function () {
     });
     marker.appendChild(poly);
     defs.appendChild(marker);
-  }
-
-  // ──────────────────────────────────────────────
-  //  DESELECT ALL EDGES
-  // ──────────────────────────────────────────────
-
-  function deselectAll(root) {
-    activeEdge = null;
-    root.querySelectorAll('.edge-group').forEach(g => {
-      g.classList.remove('edge-active');
-      const path = g.querySelector('.edge-line');
-      if (path) {
-        path.setAttribute('stroke', 'var(--accent)');
-        path.setAttribute('stroke-width', '1.8');
-        const isSelf = g.classList.contains('edge-self');
-        if (isSelf) path.setAttribute('stroke', 'var(--accent-alt)');
-      }
-      const label = g.querySelector('.edge-label-group');
-      if (label) label.style.display = 'none';
-      const hitbox = g.querySelector('.edge-hitbox');
-      if (hitbox) hitbox.setAttribute('stroke', 'transparent');
-    });
   }
 
   // ──────────────────────────────────────────────
@@ -199,7 +175,7 @@ window.GraphRenderer = (function () {
   //  DRAW EDGE
   // ──────────────────────────────────────────────
 
-  function drawEdge(root, p1, p2, transitions, bidirectional, markerId, markerHlId, key) {
+  function drawEdge(edgeLayer, labelLayer, p1, p2, transitions, bidirectional, markerId, markerHlId, key) {
     const labelStr = buildLabel(transitions);
     const dx  = p2.x - p1.x, dy = p2.y - p1.y;
     const len = Math.hypot(dx, dy);
@@ -223,11 +199,10 @@ window.GraphRenderer = (function () {
     const lx = bend === 0 ? (sx + ex) / 2 : midX;
     const ly = bend === 0 ? (sy + ey) / 2 : midY;
 
-    const g = svgEl('g');
-    g.setAttribute('class', 'edge-group');
-    g.style.cursor = 'pointer';
+    // Edge path group (in edge layer)
+    const edgeG = svgEl('g');
+    edgeG.setAttribute('class', 'edge-path-group');
 
-    // Invisible wide hitbox for easy clicking
     const hitbox = svgEl('path', {
       d,
       fill: 'none',
@@ -235,9 +210,8 @@ window.GraphRenderer = (function () {
       'stroke-width': 18,
       class: 'edge-hitbox'
     });
-    g.appendChild(hitbox);
+    edgeG.appendChild(hitbox);
 
-    // Visible edge line
     const path = svgEl('path', {
       d,
       fill: 'none',
@@ -246,41 +220,41 @@ window.GraphRenderer = (function () {
       'marker-end': `url(#${markerId})`,
       class: 'edge-line'
     });
-    g.appendChild(path);
+    edgeG.appendChild(path);
+    edgeLayer.appendChild(edgeG);
 
-    // Label — hidden by default
-    const labelGroup = buildLabelGroup(lx, ly, labelStr);
-    labelGroup.style.display = 'none';
-    g.appendChild(labelGroup);
+    // Label group (in label layer — always on top of edges)
+    const labelGroup = buildLabelGroup(lx, ly, labelStr, false);
+    labelGroup.setAttribute('class', 'edge-label-group');
+    labelLayer.appendChild(labelGroup);
 
-    // Click to select/deselect
-    g.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isActive = g.classList.contains('edge-active');
+    // Hover on edge path → highlight both edge and label
+    const highlight = () => {
+      path.setAttribute('stroke', '#ffffff');
+      path.setAttribute('stroke-width', '2.5');
+      path.setAttribute('marker-end', `url(#${markerHlId})`);
+      labelGroup.classList.add('label-hovered');
+      // Bring label to front within label layer
+      labelLayer.appendChild(labelGroup);
+    };
+    const unhighlight = () => {
+      path.setAttribute('stroke', 'var(--accent)');
+      path.setAttribute('stroke-width', '1.8');
+      path.setAttribute('marker-end', `url(#${markerId})`);
+      labelGroup.classList.remove('label-hovered');
+    };
 
-      // Deselect all first
-      deselectAll(root);
-
-      if (!isActive) {
-        // Activate this edge
-        g.classList.add('edge-active');
-        activeEdge = key;
-        path.setAttribute('stroke', '#ffffff');
-        path.setAttribute('stroke-width', '2.5');
-        path.setAttribute('marker-end', `url(#${markerHlId})`);
-        hitbox.setAttribute('stroke', 'rgba(255,255,255,0.05)');
-        labelGroup.style.display = 'block';
-      }
-    });
-
-    root.insertBefore(g, root.firstChild);
+    edgeG.addEventListener('mouseenter', highlight);
+    edgeG.addEventListener('mouseleave', unhighlight);
+    labelGroup.addEventListener('mouseenter', highlight);
+    labelGroup.addEventListener('mouseleave', unhighlight);
   }
 
   // ──────────────────────────────────────────────
   //  DRAW SELF LOOP
   // ──────────────────────────────────────────────
 
-  function drawSelfLoop(root, pos, transitions, markerSelfId, markerHlId, key) {
+  function drawSelfLoop(edgeLayer, labelLayer, pos, transitions, markerSelfId, markerHlId, key) {
     const labelStr = buildLabel(transitions);
     const lx = pos.x, ly = pos.y - NODE_R;
     const loopH = 58, loopW = 38;
@@ -290,11 +264,9 @@ window.GraphRenderer = (function () {
                  ${lx + loopW} ${ly - loopH},
                  ${lx + 10} ${ly}`;
 
-    const g = svgEl('g');
-    g.setAttribute('class', 'edge-group edge-self');
-    g.style.cursor = 'pointer';
+    const edgeG = svgEl('g');
+    edgeG.setAttribute('class', 'edge-path-group edge-self');
 
-    // Wide hitbox
     const hitbox = svgEl('path', {
       d,
       fill: 'none',
@@ -302,9 +274,8 @@ window.GraphRenderer = (function () {
       'stroke-width': 18,
       class: 'edge-hitbox'
     });
-    g.appendChild(hitbox);
+    edgeG.appendChild(hitbox);
 
-    // Visible loop
     const path = svgEl('path', {
       d,
       fill: 'none',
@@ -313,36 +284,36 @@ window.GraphRenderer = (function () {
       'marker-end': `url(#${markerSelfId})`,
       class: 'edge-line'
     });
-    g.appendChild(path);
+    edgeG.appendChild(path);
+    edgeLayer.appendChild(edgeG);
 
-    // Label above loop — hidden by default
-    const labelGroup = buildLabelGroup(lx, ly - loopH - 14, labelStr);
-    labelGroup.style.display = 'none';
-    g.appendChild(labelGroup);
+    // Label above loop — always visible
+    const labelGroup = buildLabelGroup(lx, ly - loopH - 14, labelStr, true);
+    labelGroup.setAttribute('class', 'edge-label-group');
+    labelLayer.appendChild(labelGroup);
 
-    // Click handler
-    g.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isActive = g.classList.contains('edge-active');
+    const highlight = () => {
+      path.setAttribute('stroke', '#ffffff');
+      path.setAttribute('stroke-width', '2.5');
+      path.setAttribute('marker-end', `url(#${markerHlId})`);
+      labelGroup.classList.add('label-hovered');
+      labelLayer.appendChild(labelGroup);
+    };
+    const unhighlight = () => {
+      path.setAttribute('stroke', 'var(--accent-alt)');
+      path.setAttribute('stroke-width', '1.8');
+      path.setAttribute('marker-end', `url(#${markerSelfId})`);
+      labelGroup.classList.remove('label-hovered');
+    };
 
-      deselectAll(root);
-
-      if (!isActive) {
-        g.classList.add('edge-active');
-        activeEdge = key;
-        path.setAttribute('stroke', '#ffffff');
-        path.setAttribute('stroke-width', '2.5');
-        path.setAttribute('marker-end', `url(#${markerHlId})`);
-        hitbox.setAttribute('stroke', 'rgba(255,255,255,0.05)');
-        labelGroup.style.display = 'block';
-      }
-    });
-
-    root.insertBefore(g, root.firstChild);
+    edgeG.addEventListener('mouseenter', highlight);
+    edgeG.addEventListener('mouseleave', unhighlight);
+    labelGroup.addEventListener('mouseenter', highlight);
+    labelGroup.addEventListener('mouseleave', unhighlight);
   }
 
   // ──────────────────────────────────────────────
-  //  BUILD LABEL
+  //  BUILD LABEL TEXT
   // ──────────────────────────────────────────────
 
   function buildLabel(transitions) {
@@ -351,9 +322,14 @@ window.GraphRenderer = (function () {
     ).join('\n');
   }
 
-  function buildLabelGroup(cx, cy, text) {
-    const g     = svgEl('g');
-    g.setAttribute('class', 'edge-label-group');
+  // ──────────────────────────────────────────────
+  //  BUILD LABEL SVG GROUP
+  //  Always visible; highlights on hover via CSS class
+  // ──────────────────────────────────────────────
+
+  function buildLabelGroup(cx, cy, text, isSelf) {
+    const g = svgEl('g');
+    g.style.cursor = 'default';
 
     const lines  = text.split('\n');
     const lineH  = 16;
@@ -363,14 +339,15 @@ window.GraphRenderer = (function () {
     const boxW   = maxLen * 7 + padX * 2;
     const boxH   = lines.length * lineH + padY * 2;
 
-    // Shadow/backdrop
+    // Shadow
     const shadow = svgEl('rect', {
       x: cx - boxW / 2 - 2,
       y: cy - boxH / 2 - 2,
       width:  boxW + 4,
       height: boxH + 4,
       rx: 7, ry: 7,
-      fill: 'rgba(0,0,0,0.5)'
+      fill: 'rgba(0,0,0,0.45)',
+      class: 'label-shadow'
     });
     g.appendChild(shadow);
 
@@ -382,8 +359,9 @@ window.GraphRenderer = (function () {
       height: boxH,
       rx: 5, ry: 5,
       fill: '#0f1520',
-      stroke: '#ffffff',
-      'stroke-width': 1.5
+      stroke: 'var(--accent)',
+      'stroke-width': 1.2,
+      class: 'label-bg'
     });
     g.appendChild(bg);
 
@@ -395,9 +373,10 @@ window.GraphRenderer = (function () {
         'text-anchor': 'middle',
         'dominant-baseline': 'middle',
         'font-family': "'JetBrains Mono', monospace",
-        'font-size': '11.5',
-        fill: '#ffffff',
-        'font-weight': '600'
+        'font-size': '11',
+        fill: 'var(--accent)',
+        'font-weight': '500',
+        class: 'label-text'
       });
       txt.textContent = line;
       g.appendChild(txt);
@@ -410,7 +389,7 @@ window.GraphRenderer = (function () {
   //  DRAW NODE
   // ──────────────────────────────────────────────
 
-  function drawNode(root, pos, state) {
+  function drawNode(nodeLayer, pos, state) {
     const g = svgEl('g');
     g.setAttribute('class', 'state-node');
     g.style.cursor = 'default';
@@ -445,7 +424,7 @@ window.GraphRenderer = (function () {
     label.textContent = state.id;
     g.appendChild(label);
 
-    root.appendChild(g);
+    nodeLayer.appendChild(g);
   }
 
   // ──────────────────────────────────────────────
@@ -476,7 +455,8 @@ window.GraphRenderer = (function () {
 
     vp.addEventListener('mousedown', e => {
       if (e.target.closest('.state-node') ||
-          e.target.closest('.edge-group')) return;
+          e.target.closest('.edge-path-group') ||
+          e.target.closest('.edge-label-group')) return;
       panning = true;
       panStart = { x: e.clientX - tx, y: e.clientY - ty };
       vp.style.cursor = 'grabbing';
@@ -548,4 +528,3 @@ window.GraphRenderer = (function () {
   return { render };
 
 })();
-

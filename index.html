@@ -275,11 +275,11 @@
           <button class="btn btn-primary ex-load-btn">Load Example</button>
         </div>
 
-        <div class="card example-card" data-example="p2c-anbn">
+        <div class="card example-card" data-example="p2c-anbm">
           <div class="ex-badge p2c">PDA → CFG</div>
-          <h3>PDA for aⁿbⁿ</h3>
-          <p>3-state PDA: push A for each 'a', pop for each 'b', accept by empty stack.</p>
-          <code>q0,ε,ε → q1,Z<br>q1,a,ε → q1,A<br>q1,b,A → q1,ε<br>q1,ε,Z → q2,ε</code>
+          <h3>PDA for aⁿbᵐ (m > n)</h3>
+          <p>2-state PDA: push A for each 'a', pop for each 'b', accept when more b's than a's.</p>
+          <code>q,a,Z → q,AZ<br>q,b,A → q,ε<br>q,b,Z → p,Z<br>p,b,Z → p,Z<br>p,ε,Z → p,ε</code>
           <button class="btn btn-primary ex-load-btn">Load Example</button>
         </div>
 

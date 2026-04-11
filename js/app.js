@@ -182,21 +182,30 @@
     divider.textContent = 'P (Productions)';
     cfgOutput.appendChild(divider);
 
+    // Group rules by LHS
     const grouped = new Map();
     for (const rule of result.rules) {
       if (!grouped.has(rule.lhs)) grouped.set(rule.lhs, []);
       grouped.get(rule.lhs).push(rule.rhs);
     }
-    const order = ['S', ...[...grouped.keys()].filter(k => k !== 'S')];
+
+    // Define the display order: Start symbol 'S' first, then others alphabetically
+    const order = Array.from(grouped.keys()).sort((a, b) => {
+      if (a === 'S') return -1;
+      if (b === 'S') return 1;
+      return a.localeCompare(b);
+    });
+
     for (const lhs of order) {
-      if (!grouped.has(lhs)) continue;
       const div = document.createElement('div');
       div.className = 'cfg-rule';
+      // Join RHS alternatives with ' | ' for cleaner display
       div.innerHTML = `<span class="cfg-lhs">${esc(lhs)}</span>
                        <span class="cfg-arrow">→</span>
                        <span class="cfg-rhs">${esc(grouped.get(lhs).join(' | '))}</span>`;
       cfgOutput.appendChild(div);
     }
+
 
     cfgOutPanel.style.display = 'block';
   });
@@ -242,21 +251,34 @@
     if (!btn) return;
     btn.addEventListener('click', () => {
       const key = card.dataset.example;
+      
       if (Examples.pda[key]) {
         const ex = Examples.pda[key];
+        // Fill inputs
         pdaStates.value     = ex.states;
         pdaStart.value      = ex.start;
         pdaAccept.value     = ex.accept;
         pdaTransInput.value = ex.text;
+        
+        // Switch Tab
         document.querySelector('[data-tab="pda2cfg"]').click();
+        
+        // TRIGGER CONVERSION UI - This makes the rules visible
+        pdaConvertBtn.click(); 
+        
       } else if (Examples.cfg[key]) {
         const ex = Examples.cfg[key];
         cfgInput.value = ex.text;
         startSym.value = ex.start;
+        
         document.querySelector('[data-tab="cfg2pda"]').click();
+        
+        // TRIGGER CONVERSION UI
+        convertBtn.click();
       }
     });
   });
+
 
   // ══════════════════════════════════════════════
   //  HELPERS
@@ -271,12 +293,6 @@
       .replace(/>/g, '&gt;');
   }
 
-  // ══════════════════════════════════════════════
-  //  DEFAULT
-  // ══════════════════════════════════════════════
-
-  cfgInput.value = 'S → aSb | ε';
-  startSym.value = 'S';
 
 })();
 

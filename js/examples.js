@@ -17,26 +17,26 @@ window.Examples = {
   },
 
   pda: {
-    'p2c-anbn': {
-      states: 'q0, q1, q2',
-      start:  'q0',
-      accept: 'q2',
+    'p2c-anbm': {
+      states: 'q, p',
+      start:  'q',
+      accept: 'p',
       text: [
-        'q0,ε,ε → q1,Z',
-        'q1,a,ε → q1,A',
-        'q1,b,A → q1,ε',
-        'q1,ε,Z → q2,ε'
+        'q,a,Z → q,AZ',
+        'q,b,A → q,ε',
+        'q,b,Z → p,Z',
+        'P,b,Z → p,Z',
+        'P,ε,Z → P,ε'
       ].join('\n')
     },
     'p2c-balanced': {
-      states: 'q0, q1, q2',
+      states: 'q0, q1',
       start:  'q0',
-      accept: 'q2',
+      accept: 'q1',
       text: [
-        'q0,ε,ε → q1,Z',
-        'q1,(,ε → q1,P',
-        'q1,),P → q1,ε',
-        'q1,ε,Z → q2,ε'
+        'q0,(,Z → q0,PZ',
+        'q0,),P → q0,ε',
+        'q0,ε,Z → q1,ε'
       ].join('\n')
     }
   }
