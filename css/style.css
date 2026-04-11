@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Zain:ital,wght@0,200;0,300;0,400;0,700;0,800;0,900;1,300;1,400&display=swap');
 :root {
   /* Backgrounds — dark navy blues */
   --bg:          #0a0d14;
@@ -33,7 +35,7 @@
 
   /* Fonts */
   --font-mono:   'Jet Brains Mono', monospace;
-  --font-ui:     'Syne', sans-serif;
+  --font-ui:     'Zain', sans-serif;
 
   /* Misc */
   --radius:      8px;
@@ -46,7 +48,10 @@ html { font-size: 15px; }
 
 body {
   font-family: var(--font-ui);
-  background: var(--bg);
+  background: #0a0d14;
+    background-image: radial-gradient(circle, rgba(255, 255, 255, 0.2) 1.5px, transparent 1.5px);
+    background-size: 30px 30px;
+    background-position: 0 0;
   color: var(--text);
   min-height: 100vh;
   line-height: 1.6;
@@ -639,8 +644,9 @@ body {
   padding: 40px 24px;
 }
 .landing-title {
-  font-size: 3rem;
-  font-weight: 800;
+  font-family: 'Jua', sans-serif;
+  font-size: 6rem;
+  font-weight: 400;
   color: var(--accent);
   letter-spacing: 0.04em;
   line-height: 1.1;
