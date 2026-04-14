@@ -179,7 +179,7 @@ This tool demonstrates both directions of this theorem interactively.
 |-----------|---------|
 | HTML5 | Structure and layout |
 | CSS3 | Dark navy theme, animations, responsive grid |
-| Vanilla JavaScript ES6 | 
+| Vanilla JavaScript ES6 | No external framework required |
 | SVG | Graph rendering |
 | Google Fonts | Jua + Zain |
 
